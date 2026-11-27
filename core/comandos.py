@@ -22,7 +22,7 @@ def formato_pesos(valor):
 
 
 def limpiar_categoria(texto):
-    texto = texto.strip()
+    texto = (texto or "").strip()
     if texto.startswith("en "):
         texto = texto[3:].strip()
     return texto or "general"
@@ -42,11 +42,11 @@ def procesar_comando(texto):
         return "Escribe un comando. Usa 'ayuda' para ver las opciones."
 
     patrones = {
-        "gasto": r"^(gasto|gastos|gaste|pague)\s+(\d+)\s*(.*)$",
-        "ingreso": r"^(ingreso|ingresos|recibi|gane)\s+(\d+)\s*(.*)$",
-        "ahorro_aporte": r"^(ahorrar|ahorre|aporte ahorro)\s+(\d+)\s*(.*)$",
-        "ahorro_establecer": r"^(establecer ahorro|ahorro establecer|fijar ahorro)\s+(\d+)\s*(.*)$",
-        "ahorro_retiro": r"^(retirar ahorro|retiro ahorro)\s+(\d+)\s*(.*)$",
+        "gasto": r"^(gasto|gastos|gaste|pague)\s+([0-9]+)(?:\s+(.*))?$",
+        "ingreso": r"^(ingreso|ingresos|recibi|gane)\s+([0-9]+)(?:\s+(.*))?$",
+        "ahorro_aporte": r"^(ahorrar|ahorre|aporte ahorro)\s+([0-9]+)(?:\s+(.*))?$",
+        "ahorro_establecer": r"^(establecer ahorro|ahorro establecer|fijar ahorro)\s+([0-9]+)(?:\s+(.*))?$",
+        "ahorro_retiro": r"^(retirar ahorro|retiro ahorro)\s+([0-9]+)(?:\s+(.*))?$",
     }
 
     try:
