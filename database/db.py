@@ -1,4 +1,5 @@
 import sqlite3
+import re
 from datetime import datetime
 from pathlib import Path
 
@@ -27,16 +28,20 @@ def _normalizar_texto(valor, predeterminado=""):
     return texto or predeterminado
 
 
-def _validar_valor(valor):
-    if isinstance(valor, bool):
-        raise ValueError("El valor debe ser un número entero.")
-    try:
+def _entero(valor, minimo=1):
+    if type(valor) is int:
+        numero = valor
+    elif isinstance(valor, str) and re.fullmatch(r"[0-9]+", valor.strip()):
         numero = int(valor)
-    except (TypeError, ValueError) as exc:
-        raise ValueError("El valor debe ser un número entero.") from exc
-    if numero <= 0:
-        raise ValueError("El valor debe ser mayor que cero.")
+    else:
+        raise ValueError("El valor debe ser un número entero.")
+    if not minimo <= numero <= 2**63 - 1:
+        raise ValueError("El valor está fuera del rango permitido.")
     return numero
+
+
+def _validar_valor(valor):
+    return _entero(valor)
 
 
 def crear_base_datos():
@@ -123,12 +128,7 @@ def registrar_movimiento(tipo, categoria, descripcion, valor):
 
 def actualizar_movimiento(movimiento_id, tipo, categoria, descripcion, valor):
     crear_base_datos()
-    try:
-        movimiento_id = int(movimiento_id)
-    except (TypeError, ValueError) as exc:
-        raise ValueError("El ID del movimiento debe ser numérico.") from exc
-    if movimiento_id <= 0:
-        raise ValueError("El ID del movimiento debe ser mayor que cero.")
+    movimiento_id = _entero(movimiento_id)
 
     tipo = _normalizar_texto(tipo)
     if tipo not in TIPOS_VALIDOS:
@@ -156,10 +156,7 @@ def actualizar_movimiento(movimiento_id, tipo, categoria, descripcion, valor):
 
 def eliminar_movimiento(movimiento_id):
     crear_base_datos()
-    try:
-        movimiento_id = int(movimiento_id)
-    except (TypeError, ValueError) as exc:
-        raise ValueError("El ID del movimiento debe ser numérico.") from exc
+    movimiento_id = _entero(movimiento_id)
 
     with conectar() as conexion:
         cursor = conexion.execute("DELETE FROM movimientos WHERE id = ?", (movimiento_id,))
@@ -180,81 +177,49 @@ def obtener_ahorro_actual():
     return int(fila["valor"]) if fila else 0
 
 
-def establecer_ahorro(valor, descripcion="ajuste manual"):
+def _cambiar_ahorro(tipo, valor, descripcion):
+    valor = _entero(valor, minimo=0 if tipo == "ajuste" else 1)
     crear_base_datos()
-    try:
-        valor = int(valor)
-    except (TypeError, ValueError) as exc:
-        raise ValueError("El ahorro debe ser un número entero.") from exc
-    if valor < 0:
-        raise ValueError("El ahorro no puede ser negativo.")
-
-    anterior = obtener_ahorro_actual()
     fecha = datetime.now().strftime("%Y-%m-%d")
-    descripcion = _normalizar_texto(descripcion, "ajuste manual")
-
     with conectar() as conexion:
+        # Read and write in one transaction to avoid lost updates.
+        conexion.execute("BEGIN IMMEDIATE")
+        actual = conexion.execute(
+            "SELECT valor FROM configuracion WHERE clave = 'ahorro_actual'"
+        ).fetchone()[0]
+        if tipo == "aporte":
+            nuevo = actual + valor
+        elif tipo == "retiro":
+            if valor > actual:
+                raise ValueError("El retiro no puede ser mayor que el ahorro actual.")
+            nuevo = actual - valor
+        else:
+            nuevo = valor
+        _entero(nuevo, minimo=0)
         conexion.execute(
             "UPDATE configuracion SET valor = ? WHERE clave = 'ahorro_actual'",
-            (valor,),
+            (nuevo,),
         )
         conexion.execute(
             """
             INSERT INTO ahorro_historial (fecha, tipo, valor, ahorro_resultante, descripcion)
-            VALUES (?, 'ajuste', ?, ?, ?)
+            VALUES (?, ?, ?, ?, ?)
             """,
-            (fecha, abs(valor - anterior), valor, descripcion),
+            (fecha, tipo, abs(nuevo - actual), nuevo, _normalizar_texto(descripcion, tipo)),
         )
-        conexion.commit()
-    return valor
+    return nuevo
+
+
+def establecer_ahorro(valor, descripcion="ajuste manual"):
+    return _cambiar_ahorro("ajuste", valor, descripcion)
 
 
 def agregar_ahorro(valor, descripcion="aporte manual"):
-    valor = _validar_valor(valor)
-    actual = obtener_ahorro_actual()
-    nuevo = actual + valor
-    fecha = datetime.now().strftime("%Y-%m-%d")
-    descripcion = _normalizar_texto(descripcion, "aporte manual")
-
-    with conectar() as conexion:
-        conexion.execute(
-            "UPDATE configuracion SET valor = ? WHERE clave = 'ahorro_actual'",
-            (nuevo,),
-        )
-        conexion.execute(
-            """
-            INSERT INTO ahorro_historial (fecha, tipo, valor, ahorro_resultante, descripcion)
-            VALUES (?, 'aporte', ?, ?, ?)
-            """,
-            (fecha, valor, nuevo, descripcion),
-        )
-        conexion.commit()
-    return nuevo
+    return _cambiar_ahorro("aporte", valor, descripcion)
 
 
 def retirar_ahorro(valor, descripcion="retiro manual"):
-    valor = _validar_valor(valor)
-    actual = obtener_ahorro_actual()
-    if valor > actual:
-        raise ValueError("El retiro no puede ser mayor que el ahorro actual.")
-    nuevo = actual - valor
-    fecha = datetime.now().strftime("%Y-%m-%d")
-    descripcion = _normalizar_texto(descripcion, "retiro manual")
-
-    with conectar() as conexion:
-        conexion.execute(
-            "UPDATE configuracion SET valor = ? WHERE clave = 'ahorro_actual'",
-            (nuevo,),
-        )
-        conexion.execute(
-            """
-            INSERT INTO ahorro_historial (fecha, tipo, valor, ahorro_resultante, descripcion)
-            VALUES (?, 'retiro', ?, ?, ?)
-            """,
-            (fecha, valor, nuevo, descripcion),
-        )
-        conexion.commit()
-    return nuevo
+    return _cambiar_ahorro("retiro", valor, descripcion)
 
 
 def _exportar_excel_seguro():
