@@ -1,8 +1,4 @@
 @echo off
-cd /d "%~dp0"
-echo ================================
-echo FINANZAS - ACCESO REMOTO CON NGROK
-echo ================================
-start "Finanzas Flask" cmd /k python web\app.py
-timeout /t 3 /nobreak >nul
-start "Ngrok" cmd /k ngrok http 5000
+echo Acceso remoto deshabilitado. Esta aplicacion es solo para uso local.
+echo No exponga datos financieros sin autenticacion y HTTPS.
+exit /b 1
