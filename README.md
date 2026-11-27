@@ -1,65 +1,70 @@
-# Finanzas Personales
+# Personal Finance | Finanzas Personales
 
-Aplicación local de finanzas personales desarrollada con Python, Flask y SQLite. Permite registrar ingresos y gastos mediante comandos de texto, mantener un ahorro manual independiente, visualizar indicadores y exportar datos a Excel.
+[![Python tests](https://github.com/AbelRamirez-git/finanzas-personales/actions/workflows/tests.yml/badge.svg)](https://github.com/AbelRamirez-git/finanzas-personales/actions/workflows/tests.yml)
 
-## Funciones
+Local personal finance application built with Python, Flask and SQLite. A learning project and system under test for the [QA portfolio](https://github.com/AbelRamirez-git/qa-portafolio).
 
-- Registro de ingresos y gastos.
-- Saldo disponible = ingresos - gastos.
-- Ahorro actual administrado manualmente, sin mezclarlo con los movimientos.
-- Aportes, retiros y ajuste directo del ahorro.
-- Dashboard responsive con Chart.js.
-- Gastos por categoría y por mes.
-- Historial de ahorro.
-- Exportación automática a Excel.
-- Validaciones de datos y mensajes de error controlados.
+## Features
 
-## Comandos
+- Income and expenses recorded through text commands.
+- Balance = total income − total expenses; manually tracked savings remain independent.
+- Savings deposits, withdrawals and adjustments, with transaction history.
+- Responsive Chart.js dashboard, category and monthly expense summaries.
+- XLSX export, integer COP amounts and controlled input validation.
+
+## Quick start (Windows PowerShell)
+
+Requires Python 3.12 (CI target). Use a virtual environment and synthetic data for demonstrations.
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m database.db
+.\.venv\Scripts\python.exe web/app.py
+```
+
+Open http://127.0.0.1:5000. On Linux/macOS use `.venv/bin/python` instead.
+
+## Example commands
 
 ```text
-ingreso 1500000 salario
+ingreso 1000000 salario
 gasto 25000 comida
 ahorrar 300000
 establecer ahorro 500000
 retirar ahorro 50000
 saldo
 resumen
-ahorro actual
-mayor gasto
 ayuda
 ```
 
-## Instalación
+Enter integer amounts without punctuation. The sample data is fictional.
 
-```bash
-python -m venv .venv
-.venv\Scripts\activate
-pip install -r requirements.txt
-python -m database.db
-python web/app.py
-```
-
-Luego abre `http://127.0.0.1:5000`.
-
-En Windows también puedes ejecutar `iniciar_finanzas.bat`.
-
-## Privacidad
-
-`finanzas.db` y los Excel generados están excluidos por `.gitignore`, por lo que los datos financieros personales no deben subirse a GitHub.
-
-## Pruebas
-
-```bash
-python -m unittest discover -s tests -v
-```
-
-## Estructura principal
+## Architecture
 
 ```text
-core/            lógica de comandos y consultas
-database/        persistencia SQLite
-excel/           exportación a Excel
-visualizacion/   gráficos de escritorio opcionales
-web/             aplicación Flask y dashboard
-tests/           pruebas automatizadas
+Browser / Chart.js -> Flask (web/) -> Commands and queries (core/)
+                                    -> SQLite (database/)
+                                    -> Excel export (excel/)
+Tests -> isolated temporary databases and workbooks
 ```
+
+## Quality engineering
+
+```powershell
+.\.venv\Scripts\python.exe -m unittest discover -s tests -v
+```
+
+- Domain tests: calculations, validation and savings rules.
+- Regression tests: malformed amounts, concurrent savings and real XLSX contents.
+- HTTP integration tests: empty dashboard, invalid JSON and persistence.
+- [Test design and review findings](https://github.com/AbelRamirez-git/qa-portafolio).
+- [CI execution history](https://github.com/AbelRamirez-git/finanzas-personales/actions).
+
+## Security and limitations
+
+This is a **local-only, single-user learning application**. The remote ngrok launcher is disabled and Flask debug mode is off. There is no authentication or production deployment configuration. Do not expose it to the internet. The database and generated Excel files are excluded from version control. Back up any existing database before migration or reset. Manual browser retesting and screenshots are pending; CI results are linked above. No real personal financial data should be committed.
+
+## Author and development status
+
+Abel Ramirez Munar — Systems Engineering student. This personal project includes AI-assisted refactoring and test design. The repository is maintained as a learning project; no production-readiness claim is made.
