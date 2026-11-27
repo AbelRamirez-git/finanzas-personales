@@ -54,8 +54,10 @@ def inicio():
 
 @app.route("/comando", methods=["POST"])
 def comando():
-    datos = request.get_json(silent=True) or {}
-    texto = str(datos.get("texto", "")).strip()
+    datos = request.get_json(silent=True)
+    if not isinstance(datos, dict) or not isinstance(datos.get("texto"), str):
+        return jsonify({"respuesta": "Se requiere un objeto JSON con texto de tipo cadena."}), 400
+    texto = datos["texto"].strip()
     if not texto:
         return jsonify({"respuesta": "Escribe un comando antes de enviarlo."}), 400
     return jsonify({"respuesta": procesar_comando(texto)})
@@ -63,4 +65,4 @@ def comando():
 
 if __name__ == "__main__":
     crear_base_datos()
-    app.run(host="127.0.0.1", port=5000, debug=True)
+    app.run(host="127.0.0.1", port=5000, debug=False)
